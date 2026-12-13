@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#b9d9e8" />
+  <title>Sled Surfers — Winter City</title>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+    <div class="vignette"></div>
+    <header class="topbar"><div class="brand">❄ SLED <b>SURFERS</b></div><div class="wallet">❄ <span id="coins">0</span></div></header>
+    <section id="menu" class="overlay">
+      <div class="panel">
+        <div class="eyebrow">WINTER CITY ARCADE</div>
+        <h1>ГОРОД<br/><span>ЖДЁТ ТЕБЯ</span></h1>
+        <p>Скользи по заснеженным улицам, лавируй между препятствиями и собирай снежинки.</p>
+        <button id="play">НАЧАТЬ ЗАЕЗД <span>→</span></button>
+        <div class="menu-foot">УПРАВЛЕНИЕ: WASD / ← → · ПРОБЕЛ — ПРЫЖОК</div>
+      </div>
+    </section>
+    <section id="hud" class="hud hidden"><div class="stat"><small>ДИСТАНЦИЯ</small><strong id="distance">0 м</strong></div><div class="stat"><small>СНЕЖИНКИ</small><strong id="runCoins">0</strong></div><div class="hint">← → ПОВОРОТ · ПРОБЕЛ ПРЫЖОК</div></section>
+    <section id="result" class="overlay hidden"><div class="panel result-panel"><div class="eyebrow">ЗАЕЗД ЗАВЕРШЁН</div><h2>ХОРОШИЙ<br/><span>ЗАЕЗД!</span></h2><div class="result-stats"><div><small>ДИСТАНЦИЯ</small><b id="finalDistance">0 м</b></div><div><small>СНЕЖИНКИ</small><b id="finalCoins">0</b></div></div><button id="again">ЕЩЁ РАЗ <span>→</span></button><button id="home" class="secondary">В ГЛАВНОЕ МЕНЮ</button></div></section>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
