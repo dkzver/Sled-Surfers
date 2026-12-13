@@ -56,19 +56,48 @@ for(let i=0;i<24;i++){const z=-18-i*6.5;const lane=[-4,0,4][Math.floor(Math.rand
 // Snow particles
 const snowGeo=new THREE.BufferGeometry(),count=900,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*42;positions[i*3+1]=Math.random()*18;positions[i*3+2]=-Math.random()*150+15}snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const flakes=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.8}));scene.add(flakes);
 
-let active=false,dead=false,speed=17,lateral=0,runCoins=0,distance=0,totalCoins=Number(localStorage.getItem('sled-coins')||0),last=0,jump=0,jumpV=0;
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&active&&jump<=0){jumpV=7.5}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let active=false,dead=false,speed=17,lateral=0,runCoins=0,distance=0,totalCoins=Number(localStorage.getItem('sled-coins')||0),jump=0,jumpV=0;
+const upgrades=JSON.parse(localStorage.getItem('sled-upgrades')||'{"steer":0,"jump":0,"magnet":0,"shield":0}');
+const upgradeDefs=[{id:'steer',name:'Управление',desc:'Тарелка быстрее реагирует на повороты',base:35,max:5},{id:'jump',name:'Пружинная подвеска',desc:'Выше и дольше прыжок',base:45,max:5},{id:'magnet',name:'Магнит снежинок',desc:'Собирает снежинки с большего расстояния',base:55,max:5},{id:'shield',name:'Защитный бампер',desc:'Один раз спасает от столкновения за заезд',base:90,max:1}];
+let shieldReady=false;
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&active&&jump<=0){jumpV=7.5+upgrades.jump*1.1}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const $=id=>document.getElementById(id);$('coins').textContent=totalCoins;
-function start(){active=true;dead=false;speed=17;lateral=0;runCoins=0;distance=0;jump=0;player.position.set(0,0,4);for(let i=0;i<obstacles.length;i++){obstacles[i].position.z=-18-i*6.5;obstacles[i].position.x=[-4,0,4][Math.floor(Math.random()*3)]}for(let i=0;i<pickups.length;i++){pickups[i].position.z=-27-i*10;pickups[i].position.x=[-4,0,4][Math.floor(Math.random()*3)]} $('menu').classList.add('hidden');$('result').classList.add('hidden');$('hud').classList.remove('hidden')}
+function start(){active=true;dead=false;shieldReady=upgrades.shield>0;speed=17;lateral=0;runCoins=0;distance=0;jump=0;player.position.set(0,0,4);for(let i=0;i<obstacles.length;i++){obstacles[i].position.z=-18-i*6.5;obstacles[i].position.x=[-4,0,4][Math.floor(Math.random()*3)]}for(let i=0;i<pickups.length;i++){pickups[i].position.z=-27-i*10;pickups[i].position.x=[-4,0,4][Math.floor(Math.random()*3)]} $('menu').classList.add('hidden');$('result').classList.add('hidden');$('hud').classList.remove('hidden')}
 function finish(){active=false;dead=true;totalCoins+=runCoins;localStorage.setItem('sled-coins',totalCoins);$('coins').textContent=totalCoins;$('finalDistance').textContent=Math.floor(distance)+' м';$('finalCoins').textContent=runCoins;$('hud').classList.add('hidden');$('result').classList.remove('hidden')}
+function renderShop(){
+ $('shopCoins').textContent=totalCoins;
+ $('upgradeList').innerHTML=upgradeDefs.map(u=>{
+  const level=upgrades[u.id]||0,price=u.base*(level+1);
+  const done=level>=u.max;
+  return '<div class="upgrade-item"><div class="upgrade-info"><b>'+u.name+' · '+level+'/'+u.max+'</b><small>'+u.desc+'</small></div><button data-upgrade="'+u.id+'" '+(done||totalCoins<price?'disabled':'')+'>'+(done?'МАКС.':'❄ '+price)+'</button></div>';
+ }).join('');
+ document.querySelectorAll('[data-upgrade]').forEach(btn=>btn.onclick=()=>{
+  const id=btn.dataset.upgrade,u=upgradeDefs.find(x=>x.id===id),level=upgrades[id]||0,price=u.base*(level+1);
+  if(level>=u.max||totalCoins<price)return;
+  totalCoins-=price;upgrades[id]=level+1;
+  localStorage.setItem('sled-coins',totalCoins);localStorage.setItem('sled-upgrades',JSON.stringify(upgrades));
+  $('coins').textContent=totalCoins;renderShop();
+ });
+}
 $('play').onclick=start;$('again').onclick=start;$('home').onclick=()=>{$('result').classList.add('hidden');$('menu').classList.remove('hidden')};
+$('shop').onclick=()=>{$('shopPanel').classList.remove('hidden');renderShop()};
+$('closeShop').onclick=()=>$('shopPanel').classList.add('hidden');
+$('daily').onclick=()=>{
+ const today=new Date().toISOString().slice(0,10),claimed=localStorage.getItem('sled-daily');
+ if(claimed===today){$('dailyMessage').textContent='Сегодня ты уже получил подарок. Возвращайся завтра!'}
+ else{const reward=50+Math.min(100,Math.floor(distance/20));totalCoins+=reward;localStorage.setItem('sled-coins',totalCoins);localStorage.setItem('sled-daily',today);$('coins').textContent=totalCoins;$('dailyMessage').textContent='Тебе начислено '+reward+' снежинок!'}
+ $('dailyPanel').classList.remove('hidden');
+};
+$('closeDaily').onclick=()=>$('dailyPanel').classList.add('hidden');
+const touch=(id,key)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))};
+touch('leftTouch','arrowleft');touch('rightTouch','arrowright');$('jumpTouch').addEventListener('pointerdown',e=>{e.preventDefault();if(active&&jump<=0)jumpV=7.5+upgrades.jump*1.1});
 
 const clock=new THREE.Clock();
-function update(dt){if(active){const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);lateral=THREE.MathUtils.damp(lateral,steer*5,4.5,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+lateral*dt,-5.1,5.1);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.28,7,dt);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-steer*.18,5,dt);
+function update(dt){if(active){const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);lateral=THREE.MathUtils.damp(lateral,steer*(5+upgrades.steer*.7),4.5+upgrades.steer*.5,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+lateral*dt,-5.1,5.1);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.28,7,dt);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-steer*.18,5,dt);
 if(keys.w||keys.arrowup)speed=Math.min(25,speed+8*dt);else speed=THREE.MathUtils.damp(speed,17,1.2,dt);if(keys.s||keys.arrowdown)speed=Math.max(9,speed-12*dt);
 jumpV-=18*dt;jump=Math.max(0,jump+jumpV*dt);if(jump===0)jumpV=0;player.position.y=jump;player.rotation.x=jump>0?-.12:0;
-distance+=speed*dt/3.6;for(const o of obstacles){o.position.z+=speed*dt;if(o.position.z>8){o.position.z=-145-Math.random()*30;o.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(o.position.z-4)<.95&&Math.abs(o.position.x-player.position.x)<1.15&&jump<.45){finish();break}}
-for(const p of pickups){p.rotation.y+=dt*2.5;p.position.z+=speed*dt;if(p.position.z>7){p.position.z=-145-Math.random()*40;p.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(p.position.z-4)<1&&Math.abs(p.position.x-player.position.x)<1.1){runCoins++;p.position.z=-180}}
+distance+=speed*dt/3.6;for(const o of obstacles){o.position.z+=speed*dt;if(o.position.z>8){o.position.z=-145-Math.random()*30;o.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(o.position.z-4)<.95&&Math.abs(o.position.x-player.position.x)<1.15&&jump<.45){if(shieldReady){shieldReady=false;o.position.z=-180;speed=Math.max(10,speed-3)}else{finish();break}}}
+for(const p of pickups){p.rotation.y+=dt*2.5;p.position.z+=speed*dt;if(p.position.z>7){p.position.z=-145-Math.random()*40;p.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(p.position.z-4)<1&&Math.abs(p.position.x-player.position.x)<1.1+upgrades.magnet*.55){runCoins++;p.position.z=-180}}
 $('distance').textContent=Math.floor(distance)+' м';$('runCoins').textContent=runCoins}
 for(let i=0;i<count;i++){positions[i*3+1]-=dt*2.3;positions[i*3+2]+=active?speed*dt*.35:0;if(positions[i*3+1]<0){positions[i*3+1]=18;positions[i*3]=(Math.random()-.5)*42}if(positions[i*3+2]>15)positions[i*3+2]=-145}snowGeo.attributes.position.needsUpdate=true;
 camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.22,2,dt);camera.position.y=7.1+jump*.25;camera.lookAt(player.position.x*.35,1,-4);
