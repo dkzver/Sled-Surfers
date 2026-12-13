@@ -27,12 +27,15 @@ for(let x of [-6.9,6.9]){const curb=new THREE.Mesh(new THREE.BoxGeometry(.8,.35,
 // Distant blocks and close city facades
 function building(x,z,w,h,d,color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));body.position.y=h/2-.2;body.castShadow=true;body.receiveShadow=true;g.add(body);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.22,d+.18),snow);roof.position.y=h-.18;g.add(roof);for(let y=1.5;y<h-1;y+=2.15)for(let xx=-w/2+.8;xx<w/2-.35;xx+=1.35){const win=new THREE.Mesh(new THREE.BoxGeometry(.65,.85,.06),windowMat);win.position.set(xx,y,d/2+.04);g.add(win)}g.position.set(x,0,z);scene.add(g);return g}
 const palette=[0x9bb9c5,0xc0cdd0,0x829eac,0xd1dadd,0x9eafb5];
-for(let z=-10;z>-155;z-=13){building(-12-(Math.random()*2),z,5+Math.random()*3,8+Math.random()*13,6,palette[Math.floor(Math.random()*palette.length)]);building(12+Math.random()*2,z-5,5+Math.random()*3,9+Math.random()*12,6,palette[Math.floor(Math.random()*palette.length)])}
+const cityBlocks=[];
+for(let z=-10;z>-155;z-=13){cityBlocks.push(building(-12-(Math.random()*2),z,5+Math.random()*3,8+Math.random()*13,6,palette[Math.floor(Math.random()*palette.length)]));cityBlocks.push(building(12+Math.random()*2,z-5,5+Math.random()*3,9+Math.random()*12,6,palette[Math.floor(Math.random()*palette.length)]))}
 // Sidewalk props: lamps, trees, benches and street signs
 const props=[];
 function lamp(x,z){const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,3.5,8),dark);pole.position.y=1.75;g.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.08),dark);arm.position.set(.35,3.35,0);g.add(arm);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshStandardMaterial({color:0xffedbd,emissive:0xffd47a,emissiveIntensity:1.3}));bulb.position.set(.7,3.2,0);g.add(bulb);g.position.set(x,0,z);scene.add(g);props.push(g)}
 function tree(x,z){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.7,7),mat(0x705f50));trunk.position.y=.8;g.add(trunk);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.05-i*.18,2.2,8),mat(0x507c80));c.position.y=2+i*.85;g.add(c)}const cap=new THREE.Mesh(new THREE.SphereGeometry(.75,8,6),snow);cap.scale.y=.28;cap.position.y=4.4;g.add(cap);g.position.set(x,0,z);scene.add(g);props.push(g)}
 for(let z=-8;z>-150;z-=12){lamp(-7.7,z);lamp(7.7,z-5);if(Math.random()>.25){tree(-9.5,z-3);tree(9.5,z-8)}}
+const roadMarks=[];
+for(let z=-8;z>-150;z-=9)for(const x of [-2.15,2.15]){const mark=new THREE.Mesh(new THREE.BoxGeometry(.075,.025,2.5),mat(0xd6e8eb));mark.position.set(x,-.155,z);scene.add(mark);roadMarks.push(mark)}
 
 // Penguin on a round snow saucer
 const player=new THREE.Group();scene.add(player);
@@ -83,9 +86,16 @@ $('play').onclick=start;$('again').onclick=start;$('home').onclick=()=>{$('resul
 $('shop').onclick=()=>{$('shopPanel').classList.remove('hidden');renderShop()};
 $('closeShop').onclick=()=>$('shopPanel').classList.add('hidden');
 $('daily').onclick=()=>{
- const today=new Date().toISOString().slice(0,10),claimed=localStorage.getItem('sled-daily');
+ const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'),claimed=localStorage.getItem('sled-daily');
  if(claimed===today){$('dailyMessage').textContent='Сегодня ты уже получил подарок. Возвращайся завтра!'}
- else{const reward=50+Math.min(100,Math.floor(distance/20));totalCoins+=reward;localStorage.setItem('sled-coins',totalCoins);localStorage.setItem('sled-daily',today);$('coins').textContent=totalCoins;$('dailyMessage').textContent='Тебе начислено '+reward+' снежинок!'}
+ else{
+  const yesterday=new Date(now);yesterday.setDate(now.getDate()-1);
+  const prev=[yesterday.getFullYear(),String(yesterday.getMonth()+1).padStart(2,'0'),String(yesterday.getDate()).padStart(2,'0')].join('-');
+  let streak=Number(localStorage.getItem('sled-streak')||0);streak=claimed===prev?streak+1:1;
+  const reward=Math.min(150,50+(streak-1)*10);totalCoins+=reward;
+  localStorage.setItem('sled-coins',totalCoins);localStorage.setItem('sled-daily',today);localStorage.setItem('sled-streak',streak);
+  $('coins').textContent=totalCoins;$('dailyMessage').textContent='Тебе начислено '+reward+' снежинок! Серия входов: '+streak+' дн.';
+ }
  $('dailyPanel').classList.remove('hidden');
 };
 $('closeDaily').onclick=()=>$('dailyPanel').classList.add('hidden');
@@ -93,12 +103,17 @@ const touch=(id,key)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.pr
 touch('leftTouch','arrowleft');touch('rightTouch','arrowright');$('jumpTouch').addEventListener('pointerdown',e=>{e.preventDefault();if(active&&jump<=0)jumpV=7.5+upgrades.jump*1.1});
 
 const clock=new THREE.Clock();
-function update(dt){if(active){const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);lateral=THREE.MathUtils.damp(lateral,steer*(5+upgrades.steer*.7),4.5+upgrades.steer*.5,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+lateral*dt,-5.1,5.1);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.28,7,dt);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-steer*.18,5,dt);
-if(keys.w||keys.arrowup)speed=Math.min(25,speed+8*dt);else speed=THREE.MathUtils.damp(speed,17,1.2,dt);if(keys.s||keys.arrowdown)speed=Math.max(9,speed-12*dt);
+function update(dt){if(active){const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);lateral=THREE.MathUtils.damp(lateral,steer*(5+upgrades.steer*.7),4.5+upgrades.steer*.5,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+lateral*dt,-5.1,5.1);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.28-Math.sign(lateral)*Math.min(.12,Math.abs(lateral)*.025),7,dt);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-steer*.18,5,dt);
+if(keys.w||keys.arrowup)speed=Math.min(25,speed+8*dt);else speed=THREE.MathUtils.damp(speed,17,1.2,dt);if(keys.s||keys.arrowdown)speed=Math.max(9,speed-12*dt);if(steer!==0)speed=Math.max(12,speed-.45*dt);
 jumpV-=18*dt;jump=Math.max(0,jump+jumpV*dt);if(jump===0)jumpV=0;player.position.y=jump;player.rotation.x=jump>0?-.12:0;
 distance+=speed*dt/3.6;for(const o of obstacles){o.position.z+=speed*dt;if(o.position.z>8){o.position.z=-145-Math.random()*30;o.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(o.position.z-4)<.95&&Math.abs(o.position.x-player.position.x)<1.15&&jump<.45){if(shieldReady){shieldReady=false;o.position.z=-180;speed=Math.max(10,speed-3)}else{finish();break}}}
 for(const p of pickups){p.rotation.y+=dt*2.5;p.position.z+=speed*dt;if(p.position.z>7){p.position.z=-145-Math.random()*40;p.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(p.position.z-4)<1&&Math.abs(p.position.x-player.position.x)<1.1+upgrades.magnet*.55){runCoins++;p.position.z=-180}}
 $('distance').textContent=Math.floor(distance)+' м';$('runCoins').textContent=runCoins}
+if(active){
+ for(const b of cityBlocks){b.position.z+=speed*dt;if(b.position.z>16)b.position.z-=169}
+ for(const p of props){p.position.z+=speed*dt;if(p.position.z>16)p.position.z-=162}
+ for(const m of roadMarks){m.position.z+=speed*dt;if(m.position.z>12)m.position.z-=162}
+}
 for(let i=0;i<count;i++){positions[i*3+1]-=dt*2.3;positions[i*3+2]+=active?speed*dt*.35:0;if(positions[i*3+1]<0){positions[i*3+1]=18;positions[i*3]=(Math.random()-.5)*42}if(positions[i*3+2]>15)positions[i*3+2]=-145}snowGeo.attributes.position.needsUpdate=true;
 camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.22,2,dt);camera.position.y=7.1+jump*.25;camera.lookAt(player.position.x*.35,1,-4);
 }
