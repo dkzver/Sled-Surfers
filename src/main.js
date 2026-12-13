@@ -1,0 +1,77 @@
+import * as THREE from 'three';
+import './style.css';
+
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xb8d8e8);
+scene.fog=new THREE.Fog(0xb8d8e8,35,145);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
+camera.position.set(0,7,13);
+const hemi=new THREE.HemisphereLight(0xeafaff,0x647b8a,2.0);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff4df,2.6);sun.position.set(-12,24,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+
+const mat=(color,roughness=.9)=>new THREE.MeshStandardMaterial({color,roughness});
+const snow=mat(0xeaf5f7),road=mat(0x718d9b),ice=mat(0xb9e4ed,.28),dark=mat(0x294655),windowMat=new THREE.MeshStandardMaterial({color:0x8cc5d7,emissive:0x356a80,emissiveIntensity:.28}),red=mat(0xe86f68),yellow=mat(0xffd16b),blue=mat(0x55b6d0);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),snow);ground.rotation.x=-Math.PI/2;ground.position.y=-.22;ground.receiveShadow=true;scene.add(ground);
+const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(13,230),road);roadMesh.rotation.x=-Math.PI/2;roadMesh.position.set(0,-.18,-85);roadMesh.receiveShadow=true;scene.add(roadMesh);
+for(let x of [-6.9,6.9]){const curb=new THREE.Mesh(new THREE.BoxGeometry(.8,.35,230),snow);curb.position.set(x,-.02,-85);scene.add(curb)}
+// Distant blocks and close city facades
+function building(x,z,w,h,d,color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));body.position.y=h/2-.2;body.castShadow=true;body.receiveShadow=true;g.add(body);const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.22,d+.18),snow);roof.position.y=h-.18;g.add(roof);for(let y=1.5;y<h-1;y+=2.15)for(let xx=-w/2+.8;xx<w/2-.35;xx+=1.35){const win=new THREE.Mesh(new THREE.BoxGeometry(.65,.85,.06),windowMat);win.position.set(xx,y,d/2+.04);g.add(win)}g.position.set(x,0,z);scene.add(g);return g}
+const palette=[0x9bb9c5,0xc0cdd0,0x829eac,0xd1dadd,0x9eafb5];
+for(let z=-10;z>-155;z-=13){building(-12-(Math.random()*2),z,5+Math.random()*3,8+Math.random()*13,6,palette[Math.floor(Math.random()*palette.length)]);building(12+Math.random()*2,z-5,5+Math.random()*3,9+Math.random()*12,6,palette[Math.floor(Math.random()*palette.length)])}
+// Sidewalk props: lamps, trees, benches and street signs
+const props=[];
+function lamp(x,z){const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,3.5,8),dark);pole.position.y=1.75;g.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.08),dark);arm.position.set(.35,3.35,0);g.add(arm);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshStandardMaterial({color:0xffedbd,emissive:0xffd47a,emissiveIntensity:1.3}));bulb.position.set(.7,3.2,0);g.add(bulb);g.position.set(x,0,z);scene.add(g);props.push(g)}
+function tree(x,z){const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.7,7),mat(0x705f50));trunk.position.y=.8;g.add(trunk);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.05-i*.18,2.2,8),mat(0x507c80));c.position.y=2+i*.85;g.add(c)}const cap=new THREE.Mesh(new THREE.SphereGeometry(.75,8,6),snow);cap.scale.y=.28;cap.position.y=4.4;g.add(cap);g.position.set(x,0,z);scene.add(g);props.push(g)}
+for(let z=-8;z>-150;z-=12){lamp(-7.7,z);lamp(7.7,z-5);if(Math.random()>.25){tree(-9.5,z-3);tree(9.5,z-8)}}
+
+// Penguin on a round snow saucer
+const player=new THREE.Group();scene.add(player);
+const saucer=new THREE.Mesh(new THREE.CylinderGeometry(.92,1.02,.22,40),new THREE.MeshStandardMaterial({color:0x27a8c7,metalness:.25,roughness:.32}));saucer.position.y=.35;saucer.castShadow=true;player.add(saucer);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(.83,.09,10,40),mat(0x9debf3,.35));rim.rotation.x=Math.PI/2;rim.position.y=.48;player.add(rim);
+const body=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),mat(0x263d4c));body.scale.set(.78,1.12,.72);body.position.set(0,1.15,0);body.castShadow=true;player.add(body);
+const belly=new THREE.Mesh(new THREE.SphereGeometry(.43,20,16),mat(0xf4f4ed));belly.scale.set(.78,1.05,.38);belly.position.set(0,1.14,.28);player.add(belly);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.42,24,18),mat(0x263d4c));head.position.set(0,1.88,.02);head.castShadow=true;player.add(head);
+for(const x of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),mat(0xffffff));eye.position.set(x,1.94,.385);player.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.027,10,8),mat(0x14242e));pupil.position.set(x,1.94,.433);player.add(pupil)}
+const beak=new THREE.Mesh(new THREE.ConeGeometry(.12,.25,5),yellow);beak.rotation.x=Math.PI/2;beak.position.set(0,1.79,.48);player.add(beak);
+for(const x of [-.48,.48]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat(0x263d4c));wing.scale.set(.7,1.5,.65);wing.position.set(x,1.25,.02);wing.rotation.z=x<0?.35:-.35;player.add(wing)}
+for(const x of [-.2,.2]){const foot=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),yellow);foot.scale.set(1,.45,1.4);foot.position.set(x,.78,.28);player.add(foot)}
+player.position.set(0,0,4);
+
+// Repeating snowbanks and traffic props move toward player to create endless city
+const obstacles=[];const pickups=[];
+function crate(x,z){const g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.25,.9,1),red);box.position.y=.45;box.castShadow=true;g.add(box);const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.28,.14,1.03),snow);stripe.position.y=.52;g.add(stripe);g.position.set(x,0,z);scene.add(g);obstacles.push(g)}
+function snowman(x,z){const g=new THREE.Group();for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.42-i*.07,14,12),snow);s.position.y=.42+i*.55;g.add(s)}const nose=new THREE.Mesh(new THREE.ConeGeometry(.07,.25,6),red);nose.rotation.x=Math.PI/2;nose.position.set(0,1.45,.38);g.add(nose);g.position.set(x,0,z);scene.add(g);obstacles.push(g)}
+function coin(x,z){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.TorusGeometry(.34,.09,10,24),yellow);g.add(c);const dot=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),yellow);g.add(dot);g.position.set(x,1.15,z);scene.add(g);pickups.push(g)}
+for(let i=0;i<24;i++){const z=-18-i*6.5;const lane=[-4,0,4][Math.floor(Math.random()*3)];if(i%3===0)crate(lane,z);else if(i%3===1)snowman(lane,z);else coin(lane,z);if(i%2===0)coin([-4,0,4].filter(v=>v!==lane)[Math.floor(Math.random()*2)],z-2.5)}
+// Snow particles
+const snowGeo=new THREE.BufferGeometry(),count=900,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*42;positions[i*3+1]=Math.random()*18;positions[i*3+2]=-Math.random()*150+15}snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const flakes=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.8}));scene.add(flakes);
+
+let active=false,dead=false,speed=17,lateral=0,runCoins=0,distance=0,totalCoins=Number(localStorage.getItem('sled-coins')||0),last=0,jump=0,jumpV=0;
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&active&&jump<=0){jumpV=7.5}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const $=id=>document.getElementById(id);$('coins').textContent=totalCoins;
+function start(){active=true;dead=false;speed=17;lateral=0;runCoins=0;distance=0;jump=0;player.position.set(0,0,4);for(let i=0;i<obstacles.length;i++){obstacles[i].position.z=-18-i*6.5;obstacles[i].position.x=[-4,0,4][Math.floor(Math.random()*3)]}for(let i=0;i<pickups.length;i++){pickups[i].position.z=-27-i*10;pickups[i].position.x=[-4,0,4][Math.floor(Math.random()*3)]} $('menu').classList.add('hidden');$('result').classList.add('hidden');$('hud').classList.remove('hidden')}
+function finish(){active=false;dead=true;totalCoins+=runCoins;localStorage.setItem('sled-coins',totalCoins);$('coins').textContent=totalCoins;$('finalDistance').textContent=Math.floor(distance)+' м';$('finalCoins').textContent=runCoins;$('hud').classList.add('hidden');$('result').classList.remove('hidden')}
+$('play').onclick=start;$('again').onclick=start;$('home').onclick=()=>{$('result').classList.add('hidden');$('menu').classList.remove('hidden')};
+
+const clock=new THREE.Clock();
+function update(dt){if(active){const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);lateral=THREE.MathUtils.damp(lateral,steer*5,4.5,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+lateral*dt,-5.1,5.1);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.28,7,dt);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-steer*.18,5,dt);
+if(keys.w||keys.arrowup)speed=Math.min(25,speed+8*dt);else speed=THREE.MathUtils.damp(speed,17,1.2,dt);if(keys.s||keys.arrowdown)speed=Math.max(9,speed-12*dt);
+jumpV-=18*dt;jump=Math.max(0,jump+jumpV*dt);if(jump===0)jumpV=0;player.position.y=jump;player.rotation.x=jump>0?-.12:0;
+distance+=speed*dt/3.6;for(const o of obstacles){o.position.z+=speed*dt;if(o.position.z>8){o.position.z=-145-Math.random()*30;o.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(o.position.z-4)<.95&&Math.abs(o.position.x-player.position.x)<1.15&&jump<.45){finish();break}}
+for(const p of pickups){p.rotation.y+=dt*2.5;p.position.z+=speed*dt;if(p.position.z>7){p.position.z=-145-Math.random()*40;p.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(p.position.z-4)<1&&Math.abs(p.position.x-player.position.x)<1.1){runCoins++;p.position.z=-180}}
+$('distance').textContent=Math.floor(distance)+' м';$('runCoins').textContent=runCoins}
+for(let i=0;i<count;i++){positions[i*3+1]-=dt*2.3;positions[i*3+2]+=active?speed*dt*.35:0;if(positions[i*3+1]<0){positions[i*3+1]=18;positions[i*3]=(Math.random()-.5)*42}if(positions[i*3+2]>15)positions[i*3+2]=-145}snowGeo.attributes.position.needsUpdate=true;
+camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.22,2,dt);camera.position.y=7.1+jump*.25;camera.lookAt(player.position.x*.35,1,-4);
+}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
