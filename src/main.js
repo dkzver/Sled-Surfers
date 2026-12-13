@@ -20,7 +20,7 @@ const hemi=new THREE.HemisphereLight(0xeafaff,0x647b8a,2.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff4df,2.6);sun.position.set(-12,24,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 
 const mat=(color,roughness=.9)=>new THREE.MeshStandardMaterial({color,roughness});
-const SLOPE=.105, START_Z=4;
+const SLOPE=.18, START_Z=4;
 const roadY=z=>-SLOPE*(START_Z-z);
 function makeSlope(width,length,segments,material){const v=[],ix=[];for(let i=0;i<=segments;i++){const z=8-length*i/segments,y=roadY(z);v.push(-width/2,y,z,width/2,y,z)}for(let i=0;i<segments;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m}
 const snow=mat(0xeaf5f7),road=mat(0x718d9b),ice=mat(0xb9e4ed,.28),dark=mat(0x294655),windowMat=new THREE.MeshStandardMaterial({color:0x8cc5d7,emissive:0x356a80,emissiveIntensity:.28}),red=mat(0xe86f68),yellow=mat(0xffd16b),blue=mat(0x55b6d0);
@@ -64,13 +64,13 @@ for(let i=0;i<32;i++){const z=-18-i*6.5;const lane=[-4,0,4][Math.floor(Math.rand
 const snowGeo=new THREE.BufferGeometry(),count=900,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*42;positions[i*3+1]=Math.random()*18;positions[i*3+2]=-Math.random()*150+15}snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const flakes=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.8}));scene.add(flakes);
 
 let active=false,dead=false,speed=0,lateral=0,velocityX=0,velocityZ=0,runCoins=0,distance=0,totalCoins=Number(localStorage.getItem('sled-coins')||0),jump=0,jumpV=0;
-const GRAVITY=9.81,DRAG=.16,SNOW_FRICTION=.34,BRAKE_FORCE=8.5;
+const GRAVITY=9.81,DRAG=.085,SNOW_FRICTION=.22,BRAKE_FORCE=8.5;
 const upgrades=JSON.parse(localStorage.getItem('sled-upgrades')||'{"steer":0,"jump":0,"magnet":0,"shield":0}');
 const upgradeDefs=[{id:'steer',name:'Управление',desc:'Тарелка быстрее реагирует на повороты',base:35,max:5},{id:'jump',name:'Пружинная подвеска',desc:'Выше и дольше прыжок',base:45,max:5},{id:'magnet',name:'Магнит снежинок',desc:'Собирает снежинки с большего расстояния',base:55,max:5},{id:'shield',name:'Защитный бампер',desc:'Один раз спасает от столкновения за заезд',base:90,max:1}];
 let shieldReady=false;
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&active&&jump<=0){jumpV=7.5+upgrades.jump*1.1}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();keys.space=true}});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')keys.space=false});
 const $=id=>document.getElementById(id);$('coins').textContent=totalCoins;
-function start(){active=true;dead=false;shieldReady=upgrades.shield>0;speed=0;velocityX=0;velocityZ=0;lateral=0;runCoins=0;distance=0;jump=0;jumpV=0;player.position.set(0,roadY(START_Z),START_Z);for(let i=0;i<obstacles.length;i++){obstacles[i].position.z=-18-i*6.5;obstacles[i].position.x=[-4,0,4][Math.floor(Math.random()*3)]}for(let i=0;i<pickups.length;i++){pickups[i].position.z=-27-i*10;pickups[i].position.x=[-4,0,4][Math.floor(Math.random()*3)]} $('menu').classList.add('hidden');$('result').classList.add('hidden');$('hud').classList.remove('hidden')}
+function start(){active=true;dead=false;shieldReady=upgrades.shield>0;speed=0;velocityX=0;velocityZ=0;lateral=0;runCoins=0;distance=0;jump=0;jumpV=0;player.position.set(0,roadY(START_Z),START_Z);for(let i=0;i<obstacles.length;i++){obstacles[i].position.z=-18-i*6.5;obstacles[i].position.x=[-4,0,4][Math.floor(Math.random()*3)];obstacles[i].position.y=roadY(obstacles[i].position.z)}for(let i=0;i<pickups.length;i++){pickups[i].position.z=-27-i*10;pickups[i].position.x=[-4,0,4][Math.floor(Math.random()*3)];pickups[i].position.y=roadY(pickups[i].position.z)+1.15} $('menu').classList.add('hidden');$('result').classList.add('hidden');$('hud').classList.remove('hidden')}
 function finish(){active=false;dead=true;totalCoins+=runCoins;localStorage.setItem('sled-coins',totalCoins);$('coins').textContent=totalCoins;$('finalDistance').textContent=Math.floor(distance)+' м';$('finalCoins').textContent=runCoins;$('hud').classList.add('hidden');$('result').classList.remove('hidden')}
 function renderShop(){
  $('shopCoins').textContent=totalCoins;
