@@ -46,7 +46,7 @@ const belly=new THREE.Mesh(new THREE.SphereGeometry(.43,20,16),mat(0xf4f4ed));be
 const head=new THREE.Mesh(new THREE.SphereGeometry(.42,24,18),mat(0x263d4c));head.position.set(0,1.88,.02);head.castShadow=true;player.add(head);
 for(const x of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),mat(0xffffff));eye.position.set(x,1.94,.385);player.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.027,10,8),mat(0x14242e));pupil.position.set(x,1.94,.433);player.add(pupil)}
 const beak=new THREE.Mesh(new THREE.ConeGeometry(.12,.25,5),yellow);beak.rotation.x=Math.PI/2;beak.position.set(0,1.79,.48);player.add(beak);
-for(const x of [-.48,.48]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat(0x263d4c));wing.scale.set(.7,1.5,.65);wing.position.set(x,1.25,.02);wing.rotation.z=x<0?.35:-.35;player.add(wing)}
+const wings=[];for(const x of [-.48,.48]){const wing=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),mat(0x263d4c));wing.scale.set(.7,1.5,.65);wing.position.set(x,1.25,.02);wing.rotation.z=x<0?.35:-.35;player.add(wing);wings.push(wing)}
 for(const x of [-.2,.2]){const foot=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),yellow);foot.scale.set(1,.45,1.4);foot.position.set(x,.78,.28);player.add(foot)}
 player.position.set(0,0,4);
 
@@ -54,8 +54,10 @@ player.position.set(0,0,4);
 const obstacles=[];const pickups=[];
 function crate(x,z){const g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.25,.9,1),red);box.position.y=.45;box.castShadow=true;g.add(box);const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.28,.14,1.03),snow);stripe.position.y=.52;g.add(stripe);g.position.set(x,0,z);scene.add(g);obstacles.push(g)}
 function snowman(x,z){const g=new THREE.Group();for(let i=0;i<3;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.42-i*.07,14,12),snow);s.position.y=.42+i*.55;g.add(s)}const nose=new THREE.Mesh(new THREE.ConeGeometry(.07,.25,6),red);nose.rotation.x=Math.PI/2;nose.position.set(0,1.45,.38);g.add(nose);g.position.set(x,0,z);scene.add(g);obstacles.push(g)}
+function streetBarrier(x,z){const g=new THREE.Group();const beam=new THREE.Mesh(new THREE.BoxGeometry(1.9,.42,.38),red);beam.position.y=.85;beam.castShadow=true;g.add(beam);const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.92,.13,.4),snow);stripe.position.set(0,.86,.205);g.add(stripe);for(const sx of [-.7,.7]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.8,.18),dark);leg.position.set(sx,.4,0);g.add(leg)}g.position.set(x,0,z);scene.add(g);obstacles.push(g)}
+function snowDrift(x,z){const g=new THREE.Group();const mound=new THREE.Mesh(new THREE.SphereGeometry(.78,16,10),snow);mound.scale.set(1.25,.48,.8);mound.position.y=.27;mound.castShadow=true;g.add(mound);g.position.set(x,0,z);scene.add(g);obstacles.push(g)}
 function coin(x,z){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.TorusGeometry(.34,.09,10,24),yellow);g.add(c);const dot=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),yellow);g.add(dot);g.position.set(x,1.15,z);scene.add(g);pickups.push(g)}
-for(let i=0;i<24;i++){const z=-18-i*6.5;const lane=[-4,0,4][Math.floor(Math.random()*3)];if(i%3===0)crate(lane,z);else if(i%3===1)snowman(lane,z);else coin(lane,z);if(i%2===0)coin([-4,0,4].filter(v=>v!==lane)[Math.floor(Math.random()*2)],z-2.5)}
+for(let i=0;i<32;i++){const z=-18-i*6.5;const lane=[-4,0,4][Math.floor(Math.random()*3)];if(i%4===0)crate(lane,z);else if(i%4===1)snowman(lane,z);else if(i%4===2)streetBarrier(lane,z);else snowDrift(lane,z);if(i%2===0)coin([-4,0,4].filter(v=>v!==lane)[Math.floor(Math.random()*2)],z-2.5)}
 // Snow particles
 const snowGeo=new THREE.BufferGeometry(),count=900,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*42;positions[i*3+1]=Math.random()*18;positions[i*3+2]=-Math.random()*150+15}snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));const flakes=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.8}));scene.add(flakes);
 
@@ -102,11 +104,21 @@ $('closeDaily').onclick=()=>$('dailyPanel').classList.add('hidden');
 const touch=(id,key)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))};
 touch('leftTouch','arrowleft');touch('rightTouch','arrowright');$('jumpTouch').addEventListener('pointerdown',e=>{e.preventDefault();if(active&&jump<=0)jumpV=7.5+upgrades.jump*1.1});
 
-const clock=new THREE.Clock();
-function update(dt){if(active){const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);lateral=THREE.MathUtils.damp(lateral,steer*(5+upgrades.steer*.7),4.5+upgrades.steer*.5,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+lateral*dt,-5.1,5.1);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.28-Math.sign(lateral)*Math.min(.12,Math.abs(lateral)*.025),7,dt);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-steer*.18,5,dt);
+const trailCount=140,trailPositions=new Float32Array(trailCount*3);
+for(let i=0;i<trailCount;i++){trailPositions[i*3]=0;trailPositions[i*3+1]=-.15;trailPositions[i*3+2]=4}
+const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));
+const trail=new THREE.Points(trailGeo,new THREE.PointsMaterial({color:0xe9fbff,size:.16,transparent:true,opacity:.0,depthWrite:false}));scene.add(trail);
+const clock=new THREE.Clock();let elapsed=0,cameraShake=0;
+function update(dt){elapsed+=dt;if(active){const steer=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0);lateral=THREE.MathUtils.damp(lateral,steer*(5+upgrades.steer*.7),4.5+upgrades.steer*.5,dt);player.position.x=THREE.MathUtils.clamp(player.position.x+lateral*dt,-5.1,5.1);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.28-Math.sign(lateral)*Math.min(.12,Math.abs(lateral)*.025),7,dt);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-steer*.18,5,dt);
 if(keys.w||keys.arrowup)speed=Math.min(25,speed+8*dt);else speed=THREE.MathUtils.damp(speed,17,1.2,dt);if(keys.s||keys.arrowdown)speed=Math.max(9,speed-12*dt);if(steer!==0)speed=Math.max(12,speed-.45*dt);
-jumpV-=18*dt;jump=Math.max(0,jump+jumpV*dt);if(jump===0)jumpV=0;player.position.y=jump;player.rotation.x=jump>0?-.12:0;
-distance+=speed*dt/3.6;for(const o of obstacles){o.position.z+=speed*dt;if(o.position.z>8){o.position.z=-145-Math.random()*30;o.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(o.position.z-4)<.95&&Math.abs(o.position.x-player.position.x)<1.15&&jump<.45){if(shieldReady){shieldReady=false;o.position.z=-180;speed=Math.max(10,speed-3)}else{finish();break}}}
+jumpV-=18*dt;jump=Math.max(0,jump+jumpV*dt);if(jump===0)jumpV=0;player.position.y=jump;player.rotation.x=jump>0?-.12:Math.sin(elapsed*13)*.018;
+body.rotation.z=Math.sin(elapsed*8)*.025;
+head.rotation.x=Math.sin(elapsed*5)*.035;
+wings[0].rotation.z=.35+Math.sin(elapsed*12)*.07;
+wings[1].rotation.z=-.35-Math.sin(elapsed*12)*.07;
+saucer.rotation.y=Math.sin(elapsed*5)*.035;
+cameraShake=THREE.MathUtils.damp(cameraShake,Math.abs(steer)*.035,5,dt);
+distance+=speed*dt/3.6;for(const o of obstacles){o.position.z+=speed*dt;if(o.position.z>8){o.position.z=-145-Math.random()*30;o.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(o.position.z-4)<.95&&Math.abs(o.position.x-player.position.x)<1.15&&jump<.45){if(shieldReady){shieldReady=false;o.position.z=-180;speed=Math.max(10,speed-3);cameraShake=.22}else{cameraShake=.32;finish();break}}}
 for(const p of pickups){p.rotation.y+=dt*2.5;p.position.z+=speed*dt;if(p.position.z>7){p.position.z=-145-Math.random()*40;p.position.x=[-4,0,4][Math.floor(Math.random()*3)]}if(Math.abs(p.position.z-4)<1&&Math.abs(p.position.x-player.position.x)<1.1+upgrades.magnet*.55){runCoins++;p.position.z=-180}}
 $('distance').textContent=Math.floor(distance)+' м';$('runCoins').textContent=runCoins}
 if(active){
@@ -115,7 +127,13 @@ if(active){
  for(const m of roadMarks){m.position.z+=speed*dt;if(m.position.z>12)m.position.z-=162}
 }
 for(let i=0;i<count;i++){positions[i*3+1]-=dt*2.3;positions[i*3+2]+=active?speed*dt*.35:0;if(positions[i*3+1]<0){positions[i*3+1]=18;positions[i*3]=(Math.random()-.5)*42}if(positions[i*3+2]>15)positions[i*3+2]=-145}snowGeo.attributes.position.needsUpdate=true;
-camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.22,2,dt);camera.position.y=7.1+jump*.25;camera.lookAt(player.position.x*.35,1,-4);
+camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.22,2,dt)+(Math.random()-.5)*cameraShake;
+camera.position.y=7.1+jump*.25+(Math.random()-.5)*cameraShake;
+camera.lookAt(player.position.x*.35,1,-4);
+const drifting=active&&Math.abs(lateral)>1.6;
+trail.material.opacity=drifting?.72:0;
+for(let i=0;i<trailCount;i++){const a=i*3;trailPositions[a]=player.position.x+(Math.random()-.5)*1.4;trailPositions[a+1]=.05+Math.random()*.18;trailPositions[a+2]=player.position.z+1.0+Math.random()*2.4}
+trailGeo.attributes.position.needsUpdate=true;
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
