@@ -17,10 +17,10 @@
         <h1>ГОРОД<br/><span>ЖДЁТ ТЕБЯ</span></h1>
         <p>Скользи по заснеженным улицам, лавируй между препятствиями и собирай снежинки.</p>
         <button id="play">НАЧАТЬ ЗАЕЗД <span>→</span></button>
-        <div class="menu-foot">УПРАВЛЕНИЕ: WASD / ← → · ПРОБЕЛ — ПРЫЖОК</div>
+        <div class="menu-actions"><button id="daily" class="secondary">ЕЖЕДНЕВНЫЙ ПОДАРОК</button><button id="shop" class="secondary">МАГАЗИН УЛУЧШЕНИЙ</button></div><div class="menu-foot">WASD / ← → — ПОВОРОТ · ПРОБЕЛ — ПРЫЖОК</div>
       </div>
     </section>
-    <section id="hud" class="hud hidden"><div class="stat"><small>ДИСТАНЦИЯ</small><strong id="distance">0 м</strong></div><div class="stat"><small>СНЕЖИНКИ</small><strong id="runCoins">0</strong></div><div class="hint">← → ПОВОРОТ · ПРОБЕЛ ПРЫЖОК</div></section>
+    <section id="shopPanel" class="overlay hidden"><div class="panel result-panel shop-panel"><div class="eyebrow">МАСТЕРСКАЯ</div><h2>УЛУЧШИ<br/><span>ТАРЕЛКУ</span></h2><div class="shop-balance">❄ <b id="shopCoins">0</b></div><div id="upgradeList" class="upgrade-list"></div><button id="closeShop" class="secondary">ЗАКРЫТЬ</button></div></section><section id="dailyPanel" class="overlay hidden"><div class="panel result-panel"><div class="eyebrow">ЕЖЕДНЕВНАЯ НАГРАДА</div><h2>ПОДАРОК<br/><span>ЗАБРАН!</span></h2><p id="dailyMessage">Заглядывай каждый день за снежинками.</p><button id="closeDaily">ОТЛИЧНО</button></div></section><section id="hud" class="hud hidden"><div class="stat"><small>ДИСТАНЦИЯ</small><strong id="distance">0 м</strong></div><div class="stat"><small>СНЕЖИНКИ</small><strong id="runCoins">0</strong></div><div class="hint">← → ПОВОРОТ · ПРОБЕЛ ПРЫЖОК</div><div class="touch-controls"><button id="leftTouch">◀</button><button id="jumpTouch">↑</button><button id="rightTouch">▶</button></div></section>
     <section id="result" class="overlay hidden"><div class="panel result-panel"><div class="eyebrow">ЗАЕЗД ЗАВЕРШЁН</div><h2>ХОРОШИЙ<br/><span>ЗАЕЗД!</span></h2><div class="result-stats"><div><small>ДИСТАНЦИЯ</small><b id="finalDistance">0 м</b></div><div><small>СНЕЖИНКИ</small><b id="finalCoins">0</b></div></div><button id="again">ЕЩЁ РАЗ <span>→</span></button><button id="home" class="secondary">В ГЛАВНОЕ МЕНЮ</button></div></section>
   </div>
   <script type="module" src="/src/main.js"></script>
